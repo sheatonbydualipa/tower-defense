@@ -15,7 +15,8 @@ const CARTE = [
     "        .                               ",
     "        ............................A   ",
     "                                        ",
-];
+];  
+
 
 const COLONNES = CARTE[0].length;
 const LIGNES = CARTE.length;

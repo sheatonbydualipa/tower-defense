@@ -22,6 +22,7 @@ const COLONNES = CARTE[0].length;
 const LIGNES = CARTE.length;
 const CASE = 36;
 let SOUS=9;
+const CHEMIN = trouverChemin();
 
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
@@ -44,6 +45,13 @@ curseur.addEventListener('input', function () {
 //-------------------------------------------------------------------------------//
 //------------------------------------LOGIQUE------------------------------------//
 //-------------------------------------------------------------------------------//
+
+let ballons=[
+    {progres: 0, vitesse: 1},
+    {progres: -3, vitesse: 1}
+];
+
+function lerp(a, b, k) { return a + (b - a) * k; }
 
 function trouverDepart() {
     for (let y = 0; y < LIGNES; y++) {
@@ -82,9 +90,32 @@ function trouverChemin() {
     return chemin;
 }
 
-const CHEMIN = trouverChemin();
-console.log(CHEMIN.length, CHEMIN);
+function positionSurChemin(progres) {
+    const fin = CHEMIN.length - 1;
+    const p = Math.min(progres, fin);
+    const i = Math.floor(p);
+    const k = p % 1;
+    const actuelle = CHEMIN[i];
 
+    if (i !== fin) {
+        const suivante = CHEMIN[i + 1];
+        return [lerp(actuelle.x, suivante.x, k) + 0.5,
+                lerp(actuelle.y, suivante.y, k) + 0.5];
+    }
+    return [actuelle.x + 0.5, actuelle.y + 0.5];
+}
+
+
+function mettreAJour(dt) {
+    for (const b of ballons) {
+        b.progres += b.vitesse * dt;
+
+        b.visible = b.progres >= 0;
+        if (b.visible) {
+            [b.x, b.y] = positionSurChemin(b.progres);
+        }
+    }
+}
 
 
 //-------------------------------------------------------------------------------//
@@ -105,7 +136,7 @@ function herbe(mx, my){
     
 }
 
-function caractere(x, y, fx, fy, t) {
+function decor(x, y, fx, fy, t) {
     const c = CARTE[y][x];
 
     const mx=x+fx;
@@ -134,10 +165,23 @@ function caractere(x, y, fx, fy, t) {
     return herbe(mx,my);
 }
 
+function caractere(x, y, fx, fy, t) {
+    const mx = x + fx;
+    const my = y + fy;
+
+    for (const b of ballons) {
+        if (b.visible && Math.hypot(mx - b.x, my - b.y) < 0.4) {
+            return ['@', '#e8384f'];
+        }
+    }
+
+    return decor(x, y, fx, fy, t);
+}
+
 function dessiner(t) {
     ctx.fillStyle = '#0f1a12';
     ctx.fillRect(0, 0, COLONNES * CASE, LIGNES * CASE);
-
+    
     const size=CASE/SOUS;
 
     ctx.font = `bold ${size*0.8}px monospace`;
@@ -167,6 +211,9 @@ function dessiner(t) {
 
 function boucle(temps) {
     const t = temps / 1000;
+    let dt=(temps-(boucle.dernier || temps - 16))/1000;
+    mettreAJour(dt);
+    boucle.dernier=temps;
     dessiner(t);
     requestAnimationFrame(boucle);
 }

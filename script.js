@@ -41,6 +41,57 @@ curseur.addEventListener('input', function () {
     SOUS= Number(curseur.value);
 });
 
+//-------------------------------------------------------------------------------//
+//------------------------------------LOGIQUE------------------------------------//
+//-------------------------------------------------------------------------------//
+
+function trouverDepart() {
+    for (let y = 0; y < LIGNES; y++) {
+        for (let x = 0; x < COLONNES; x++) {
+            if (CARTE[y][x]==='D') return { x: x, y: y };
+        }
+    }
+}
+
+function trouverChemin() {
+    const chemin = [trouverDepart()];
+    const DIRECTIONS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+    while (true) {
+        const actuelle = chemin[chemin.length - 1];
+        let suivante = null;
+
+        for (const [dx, dy] of DIRECTIONS) {
+            const nx = actuelle.x + dx;
+            const ny = actuelle.y + dy;
+
+            if (nx<0 || nx>=COLONNES || ny<0 || ny>=LIGNES) continue;
+
+            const c = CARTE[ny][nx];
+            if (!(c==='.' || c==='A')) continue;
+
+            if (chemin.some(p => p.x === nx && p.y === ny)) continue;
+
+            suivante = { x: nx, y: ny };
+        }
+
+        if (suivante === null) break;
+        chemin.push(suivante);
+        if (CARTE[suivante.y][suivante.x] === 'A') break
+    }
+    return chemin;
+}
+
+const CHEMIN = trouverChemin();
+console.log(CHEMIN.length, CHEMIN);
+
+
+
+//-------------------------------------------------------------------------------//
+//-----------------------------------AFFICHAGE-----------------------------------//
+//-------------------------------------------------------------------------------//
+
+
 function hasard(x, y) {
     const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
     return s - Math.floor(s);
